@@ -43,6 +43,7 @@ from pyoverkiz.auth.strategies import (
     SomfyAuthStrategy,
     _decode_jwt_payload,
 )
+from pyoverkiz.const import NEXITY_API, SUPPORTED_SERVERS
 from pyoverkiz.enums import APIType, Server
 from pyoverkiz.exceptions import (
     BadCredentialsError,
@@ -1050,6 +1051,48 @@ class TestNexityAuthStrategy:
         ):
             strategy = NexityAuthStrategy(credentials, session, server_config, True)
             await strategy.login()
+
+    @pytest.mark.asyncio
+    @pytest.mark.skipif(not HAS_NEXITY_DEPS, reason="nexity extra not installed")
+    async def test_login_success_flow(self):
+        """Real `AWSSRP` answers the password verifier; its IdToken buys the SSO token."""
+        cognito = MagicMock()
+        cognito.initiate_auth.return_value = {
+            "ChallengeName": "PASSWORD_VERIFIER",
+            "ChallengeParameters": {
+                "USER_ID_FOR_SRP": "internal-user-id",
+                "SALT": "1a2b3c",
+                "SRP_B": "ab" * 64,
+                "SECRET_BLOCK": base64.standard_b64encode(b"secret").decode(),
+            },
+        }
+        cognito.respond_to_auth_challenge.return_value = {
+            "AuthenticationResult": {"IdToken": "the-id-token"}
+        }
+        session = AsyncMock(spec=ClientSession)
+        session.get = MagicMock(return_value=MockResponse('{"token": "the-sso-token"}'))
+        session.post = MagicMock(return_value=MockResponse('{"success": true}'))
+        server_config = SUPPORTED_SERVERS[Server.NEXITY]
+        credentials = UsernamePasswordCredentials("user@example.com", "pass")
+
+        with patch("boto3.client", return_value=cognito):
+            strategy = NexityAuthStrategy(credentials, session, server_config, True)
+            await strategy.login()
+
+        assert cognito.initiate_auth.call_args.kwargs["AuthFlow"] == "USER_SRP_AUTH"
+        challenge = cognito.respond_to_auth_challenge.call_args.kwargs
+        assert challenge["ChallengeName"] == "PASSWORD_VERIFIER"
+        assert challenge["ChallengeResponses"]["USERNAME"] == "user@example.com"
+        assert challenge["ChallengeResponses"]["PASSWORD_CLAIM_SIGNATURE"]
+        session.get.assert_called_once_with(
+            f"{NEXITY_API}/deploy/api/v1/domotic/token",
+            headers={"Authorization": "the-id-token"},
+        )
+        session.post.assert_called_once_with(
+            f"{server_config.endpoint}login",
+            data={"ssoToken": "the-sso-token", "userId": "user_-_example.com"},
+            ssl=True,
+        )
 
     @pytest.mark.asyncio
     @pytest.mark.skipif(not HAS_NEXITY_DEPS, reason="nexity extra not installed")
