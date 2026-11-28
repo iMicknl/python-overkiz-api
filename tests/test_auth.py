@@ -57,11 +57,15 @@ from pyoverkiz.models import ServerConfig
 from tests.helpers import MockResponse
 
 HAS_NEXITY_DEPS = all(
-    importlib.util.find_spec(module) is not None for module in ("boto3", "warrant_lite")
+    importlib.util.find_spec(module) is not None for module in ("boto3", "pycognito")
 )
 
 if HAS_NEXITY_DEPS:
     from botocore.exceptions import ClientError, EndpointConnectionError
+    from pycognito.exceptions import (
+        ForceChangePasswordException,
+        SMSMFAChallengeException,
+    )
 
 
 class TestAuthContext:
@@ -982,9 +986,9 @@ class TestNexityAuthStrategy:
     """Tests for Nexity auth error mapping behavior."""
 
     def test_boto3_not_imported_at_module_load(self):
-        """Verify boto3 and warrant_lite are lazy-imported, not at module load."""
+        """Verify boto3 and pycognito are lazy-imported, not at module load."""
         saved = {}
-        for mod in ("boto3", "botocore", "warrant_lite"):
+        for mod in ("boto3", "botocore", "pycognito"):
             saved[mod] = sys.modules.pop(mod, None)
 
         try:
@@ -995,7 +999,7 @@ class TestNexityAuthStrategy:
             importlib.reload(pyoverkiz.auth.strategies)
 
             assert "boto3" not in sys.modules
-            assert "warrant_lite" not in sys.modules
+            assert "pycognito" not in sys.modules
         finally:
             for mod, value in saved.items():
                 if value is not None:
@@ -1036,13 +1040,13 @@ class TestNexityAuthStrategy:
         )
         credentials = UsernamePasswordCredentials("user", "pass")
         session = AsyncMock(spec=ClientSession)
-        warrant_instance = MagicMock()
-        warrant_instance.authenticate_user.side_effect = error
-        warrant_instance.authenticate_user.return_value = result
+        srp_instance = MagicMock()
+        srp_instance.authenticate_user.side_effect = error
+        srp_instance.authenticate_user.return_value = result
 
         with (
             patch("boto3.client", return_value=MagicMock()),
-            patch("warrant_lite.WarrantLite", return_value=warrant_instance),
+            patch("pycognito.aws_srp.AWSSRP", return_value=srp_instance),
         ):
             strategy = NexityAuthStrategy(credentials, session, server_config, True)
             await strategy.login()
@@ -1068,6 +1072,9 @@ class TestNexityAuthStrategy:
                 operation_name="InitiateAuth",
             ),
             EndpointConnectionError(endpoint_url="https://cognito"),
+            ForceChangePasswordException("Change password before authenticating"),
+            SMSMFAChallengeException("Do SMS MFA", {"ChallengeName": "SMS_MFA"}),
+            NotImplementedError("The CUSTOM_CHALLENGE challenge is not supported"),
         ]
         for error in errors:
             with pytest.raises(NexityServiceError) as exc_info:

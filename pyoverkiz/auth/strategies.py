@@ -759,7 +759,8 @@ class NexityAuthStrategy(SessionLoginStrategy):
             import boto3
             from botocore.config import Config
             from botocore.exceptions import BotoCoreError, ClientError
-            from warrant_lite import ForceChangePasswordException, WarrantLite
+            from pycognito.aws_srp import AWSSRP
+            from pycognito.exceptions import WarrantException
         except ImportError as err:
             raise ImportError(
                 "Nexity authentication requires the 'nexity' extra. "
@@ -776,7 +777,7 @@ class NexityAuthStrategy(SessionLoginStrategy):
         try:
             # Client creation can raise BotoCoreError (e.g. endpoint discovery).
             client = await loop.run_in_executor(None, _client)
-            aws = WarrantLite(
+            aws = AWSSRP(
                 username=self.credentials.username,
                 password=self.credentials.password,
                 pool_id=NEXITY_COGNITO_USER_POOL,
@@ -791,8 +792,9 @@ class NexityAuthStrategy(SessionLoginStrategy):
             raise NexityServiceError(f"Nexity Cognito error: {code}") from error
         except (
             BotoCoreError,
-            ForceChangePasswordException,
-            # warrant_lite raises this for Cognito challenges it cannot answer.
+            # Covers the forced password change and MFA challenges.
+            WarrantException,
+            # pycognito raises this for Cognito challenges it cannot answer.
             NotImplementedError,
         ) as error:
             raise NexityServiceError(
