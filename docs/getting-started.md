@@ -31,7 +31,7 @@ Some servers require additional dependencies that are not installed by default:
 
 | Extra | Server | Packages |
 |-------|--------|----------|
-| `nexity` | Nexity | boto3, warrant-lite |
+| `nexity` | Nexity | boto3, pycognito |
 
 Install an extra with:
 
