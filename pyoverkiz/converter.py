@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import types
 from enum import Enum
-from typing import Any, Union, get_args, get_origin
+from typing import TYPE_CHECKING, Any, Union, get_args, get_origin
 
 import attr
 import cattrs
@@ -27,6 +27,9 @@ from pyoverkiz.models import (
     States,
 )
 from pyoverkiz.obfuscate import obfuscate_id
+
+if TYPE_CHECKING:
+    from attr import AttrsInstance
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,7 +56,7 @@ def _is_primitive_union(t: Any) -> bool:
     return not all(isinstance(arg, type) and issubclass(arg, Enum) for arg in non_none)
 
 
-def _rename_hook_factory(cls: type, converter: cattrs.Converter) -> Any:
+def _rename_hook_factory(cls: type[AttrsInstance], converter: cattrs.Converter) -> Any:
     """Generate a structuring hook that maps camelCase API keys to snake_case fields."""
     overrides = {}
     for f in attr.fields(cls):
