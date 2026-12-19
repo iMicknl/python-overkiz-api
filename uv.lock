@@ -1436,11 +1436,11 @@ wheels = [
 
 [[package]]
 name = "python-backoff"
-version = "2.4.0"
+version = "3.1.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0d/0e/5275543955cf2b6a0b46b14e0fe55ee7b57bbd9d49efb16dc88146d9b113/python_backoff-2.4.0.tar.gz", hash = "sha256:e01ecdf46e8beed22cd7757df1148c4e03922be7983b3882f01866fe111386d2", size = 23811, upload-time = "2026-08-08T04:04:25.13Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5f/a7/83dd5d5a73761967393891e3e220c43d098ce6fce80955d989d168857668/python_backoff-3.1.0.tar.gz", hash = "sha256:8a74617947d14118cf0eb4c08b0e1282862b12755c6ead0b5305bec7ab6460b3", size = 44538, upload-time = "2026-11-10T03:38:57.352Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/19/e9/decaec866dd76304301f5f7c832febb6734154bd428aa999694a3ad8664a/python_backoff-2.4.0-py3-none-any.whl", hash = "sha256:bdd6cb29bd2c4577999a630e137e730f6270989dad0b535e43fe3b7c3a16c0f1", size = 19307, upload-time = "2026-08-08T04:04:23.908Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/2c/f071d2845ebb5b18b25d37873d0e7f34b12ef72518bc962c5bbf99abe48a/python_backoff-3.1.0-py3-none-any.whl", hash = "sha256:dd1344ba5e9d7d38fbc4ca20b1cd121971f43cedfadd60681f6bbf00804ed185", size = 20156, upload-time = "2026-11-10T03:38:56.09Z" },
 ]
 
 [[package]]
